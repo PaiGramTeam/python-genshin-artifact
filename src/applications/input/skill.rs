@@ -6,7 +6,7 @@ use pythonize::depythonize;
 use mona::character::skill_config::CharacterSkillConfig;
 use mona_wasm::applications::common::SkillInterface as MonaSkillInterface;
 
-#[pyclass(name = "SkillInterface")]
+#[pyclass(from_py_object, name = "SkillInterface")]
 #[derive(Clone)]
 pub struct PySkillInterface {
     #[pyo3(get, set)]
@@ -47,7 +47,7 @@ impl TryInto<MonaSkillInterface> for PySkillInterface {
 
     fn try_into(self) -> Result<MonaSkillInterface, Self::Error> {
         let config: CharacterSkillConfig = if let Some(value) = self.config {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 let _dict: &Bound<'_, PyDict> = value.bind(py);
                 depythonize(_dict).map_err(|err| {
                     let serialized_data = format!("{:?}", _dict);

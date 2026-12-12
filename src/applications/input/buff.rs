@@ -9,7 +9,7 @@ use mona::buffs::BuffConfig;
 
 use mona_wasm::applications::common::BuffInterface as MonaBuffInterface;
 
-#[pyclass(name = "BuffInterface")]
+#[pyclass(from_py_object, name = "BuffInterface")]
 #[derive(Clone)]
 pub struct PyBuffInterface {
     #[pyo3(get, set)]
@@ -56,7 +56,7 @@ impl TryInto<MonaBuffInterface> for PyBuffInterface {
     type Error = anyhow::Error;
 
     fn try_into(self) -> Result<MonaBuffInterface, Self::Error> {
-        let name: BuffName = Python::with_gil(|py| {
+        let name: BuffName = Python::attach(|py| {
             let _string: &Bound<'_, PyString> = self.name.bind(py);
             depythonize(_string).map_err(|err| {
                 let serialized_data = format!("{:?}", _string);
@@ -69,7 +69,7 @@ impl TryInto<MonaBuffInterface> for PyBuffInterface {
         })?;
 
         let config: BuffConfig = if let Some(value) = self.config {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 let _dict: &Bound<'_, PyDict> = value.bind(py);
                 depythonize(_dict).map_err(|err| {
                     let serialized_data = format!("{:?}", _dict);

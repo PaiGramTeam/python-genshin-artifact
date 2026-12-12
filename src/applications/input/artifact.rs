@@ -7,7 +7,7 @@ use pythonize::depythonize;
 use mona::artifacts::{Artifact as MonaArtifact, ArtifactSetName, ArtifactSlotName};
 use mona::common::StatName;
 
-#[pyclass(name = "Artifact")]
+#[pyclass(from_py_object, name = "Artifact")]
 #[derive(Clone)]
 pub struct PyArtifact {
     #[pyo3(get, set)]
@@ -87,7 +87,7 @@ impl TryInto<MonaArtifact> for PyArtifact {
     type Error = anyhow::Error;
 
     fn try_into(self) -> Result<MonaArtifact, Self::Error> {
-        let name: ArtifactSetName = Python::with_gil(|py| {
+        let name: ArtifactSetName = Python::attach(|py| {
             let _string: &Bound<'_, PyString> = self.set_name.bind(py);
             depythonize(_string).map_err(|err| {
                 let serialized_data = format!("{:?}", _string);
@@ -99,7 +99,7 @@ impl TryInto<MonaArtifact> for PyArtifact {
             })
         })?;
 
-        let slot: ArtifactSlotName = Python::with_gil(|py| {
+        let slot: ArtifactSlotName = Python::attach(|py| {
             let _string: &Bound<'_, PyString> = self.slot.bind(py);
             depythonize(_string).map_err(|err| {
                 let serialized_data = format!("{:?}", _string);
@@ -111,7 +111,7 @@ impl TryInto<MonaArtifact> for PyArtifact {
             })
         })?;
 
-        let main_stat_name: StatName = Python::with_gil(|py| {
+        let main_stat_name: StatName = Python::attach(|py| {
             let main_stat = self.main_stat.0.bind(py);
             depythonize(self.main_stat.0.bind(py)).map_err(|err| {
                 let serialized_data = format!("{:?}", main_stat);
@@ -123,7 +123,7 @@ impl TryInto<MonaArtifact> for PyArtifact {
             })
         })?;
 
-        let sub_stats = Python::with_gil(|py| {
+        let sub_stats = Python::attach(|py| {
             self.sub_stats
                 .iter()
                 .map(|s| {
@@ -164,7 +164,7 @@ mod tests {
     #[test]
     fn test_artifact_set_name() -> PyResult<()> {
         pyo3::prepare_freethreaded_python();
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let module = PyModule::import(py, "python_genshin_artifact.enka.artifacts")?;
             let artifacts_name_map = module.getattr("artifacts_name_map")?;
             let artifacts_name_map = artifacts_name_map.downcast::<PyDict>()?;

@@ -8,7 +8,7 @@ use crate::applications::input::weapon::PyWeaponInterface;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
 
-#[pyclass(name = "CalculatorConfig")]
+#[pyclass(from_py_object, name = "CalculatorConfig")]
 #[derive(Clone)]
 pub struct PyCalculatorConfig {
     #[pyo3(get, set)]

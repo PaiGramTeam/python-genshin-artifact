@@ -1,3 +1,4 @@
 [toolchain]
-channel = "nightly-2025-06-06"
+# regex 1.10's pattern feature requires the older Pattern trait.
+channel = "nightly-2026-05-01"
 components = [ "rustfmt", "clippy" ]

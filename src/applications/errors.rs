@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 use pyo3::pyclass;
 use std::fmt;
 
-#[pyclass(extends = PyValueError)]
+#[pyclass(from_py_object, extends = PyValueError)]
 #[derive(Debug, Clone)]
 pub struct ValidationError {
     #[pyo3(get)]

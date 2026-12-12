@@ -4,7 +4,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use std::collections::HashMap;
 
-#[pyclass(name = "DamageAnalysis")]
+#[pyclass(from_py_object, name = "DamageAnalysis")]
 #[derive(Clone)]
 pub struct PyDamageAnalysis {
     #[pyo3(get, set)]

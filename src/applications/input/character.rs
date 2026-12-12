@@ -8,7 +8,7 @@ use pythonize::depythonize;
 use mona::character::{CharacterConfig, CharacterName};
 use mona_wasm::applications::common::CharacterInterface as MonaCharacterInterface;
 
-#[pyclass(name = "CharacterInterface")]
+#[pyclass(from_py_object, name = "CharacterInterface")]
 #[derive(Clone)]
 pub struct PyCharacterInterface {
     #[pyo3(get, set)]
@@ -95,7 +95,7 @@ impl TryInto<MonaCharacterInterface> for PyCharacterInterface {
         let name = CharacterName::from_str(&self.name)
             .context("Failed to name params into mona::character::CharacterName")?;
         let params: CharacterConfig = if let Some(value) = self.params {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 let _dict: &Bound<'_, PyDict> = value.bind(py);
                 depythonize(_dict).map_err(|err| {
                     let serialized_data = format!("{:?}", _dict);
@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn test_character_interface() {
         pyo3::prepare_freethreaded_python();
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let inner_dict = PyDict::new(py);
             inner_dict.set_item("le_50", "true").unwrap();
 
@@ -206,7 +206,7 @@ mod tests {
     #[test]
     fn test_character_name() -> PyResult<()> {
         pyo3::prepare_freethreaded_python();
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let module = PyModule::import(py, "python_genshin_artifact.enka.characters")?;
             let characters_map = module.getattr("characters_map")?;
             let characters_map = characters_map.downcast::<PyDict>()?;

@@ -1,0 +1,9 @@
+[unstable]
+profile-rustflags = true
+
+# mona's potential calculator still uses implicit references to raw pointer fields.
+[profile.dev.package.mona]
+rustflags = ["-Wdangerous_implicit_autorefs"]
+
+[profile.release.package.mona]
+rustflags = ["-Wdangerous_implicit_autorefs"]

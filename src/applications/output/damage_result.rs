@@ -5,7 +5,11 @@ use pyo3::types::{PyBytes, PyDict};
 use bincode::{deserialize, serialize};
 use serde::{Deserialize, Serialize};
 
-#[pyclass(module = "python_genshin_artifact", name = "DamageResult")]
+#[pyclass(
+    from_py_object,
+    module = "python_genshin_artifact",
+    name = "DamageResult"
+)]
 #[derive(Clone, Deserialize, Serialize)]
 pub struct PyDamageResult {
     #[pyo3(get, set)]

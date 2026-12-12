@@ -2,7 +2,7 @@ use mona::damage::transformative_damage::TransformativeDamage as MonaTransformat
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-#[pyclass(name = "TransformativeDamage")]
+#[pyclass(from_py_object, name = "TransformativeDamage")]
 #[derive(Clone)]
 pub struct PyTransformativeDamage {
     #[pyo3(get, set)]

@@ -3,7 +3,7 @@ use pyo3::prelude::*;
 use mona::enemies::Enemy as MomaEnemy;
 use pyo3::types::PyDict;
 
-#[pyclass(name = "EnemyInterface")]
+#[pyclass(from_py_object, name = "EnemyInterface")]
 #[derive(Clone)]
 pub struct PyEnemyInterface {
     #[pyo3(get, set)]

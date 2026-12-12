@@ -7,7 +7,7 @@ use pythonize::depythonize;
 use mona::weapon::{WeaponConfig, WeaponName};
 use mona_wasm::applications::common::WeaponInterface as MonaWeaponInterface;
 
-#[pyclass(name = "WeaponInterface")]
+#[pyclass(from_py_object, name = "WeaponInterface")]
 #[derive(Clone)]
 pub struct PyWeaponInterface {
     #[pyo3(get, set)]
@@ -75,7 +75,7 @@ impl TryInto<MonaWeaponInterface> for PyWeaponInterface {
     type Error = anyhow::Error;
 
     fn try_into(self) -> Result<MonaWeaponInterface, Self::Error> {
-        let name: WeaponName = Python::with_gil(|py| {
+        let name: WeaponName = Python::attach(|py| {
             let _string: &Bound<'_, PyString> = self.name.bind(py);
             depythonize(_string).map_err(|err| {
                 let serialized_data = format!("{:?}", _string);
@@ -88,7 +88,7 @@ impl TryInto<MonaWeaponInterface> for PyWeaponInterface {
         })?;
 
         let params: WeaponConfig = if let Some(value) = self.params {
-            Python::with_gil(|py| {
+            Python::attach(|py| {
                 let _dict: &Bound<'_, PyDict> = value.bind(py);
                 depythonize(_dict).map_err(|err| {
                     let serialized_data = format!("{:?}", _dict);
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn test_weapon_interface() {
         pyo3::prepare_freethreaded_python();
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let inner_dict = PyDict::new(py);
             inner_dict.set_item("be50_rate", 1.0).unwrap();
 
@@ -215,7 +215,7 @@ mod tests {
     #[test]
     fn test_weapon_name() -> PyResult<()> {
         pyo3::prepare_freethreaded_python();
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let module = PyModule::import(py, "python_genshin_artifact.enka.weapon")?;
             let weapon_name_map = module.getattr("weapon_name_map")?;
             let weapon_name_map = weapon_name_map.downcast::<PyDict>()?;
