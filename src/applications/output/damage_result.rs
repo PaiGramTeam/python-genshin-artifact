@@ -1,4 +1,5 @@
 use mona::damage::damage_result::DamageResult as MonaDamageResult;
+use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBytes, PyDict};
 
@@ -62,12 +63,16 @@ impl PyDamageResult {
     }
 
     pub fn __setstate__(&mut self, state: Bound<'_, PyBytes>) -> PyResult<()> {
-        *self = deserialize(state.as_bytes()).unwrap();
+        *self = deserialize(state.as_bytes())
+            .map_err(|err| PyValueError::new_err(format!("Invalid DamageResult state: {err}")))?;
         Ok(())
     }
 
     pub fn __getstate__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyBytes>> {
-        Ok(PyBytes::new(py, &serialize(&self).unwrap()))
+        let bytes = serialize(self).map_err(|err| {
+            PyRuntimeError::new_err(format!("Cannot serialize DamageResult: {err}"))
+        })?;
+        Ok(PyBytes::new(py, &bytes))
     }
 
     pub fn __getnewargs__(&self) -> PyResult<(f64, f64, f64, bool, bool)> {

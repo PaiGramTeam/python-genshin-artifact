@@ -1,45 +1,27 @@
-from python_genshin_artifact.assets import Assets
+import argparse
 
-assets = Assets()
+from python_genshin_artifact.assets import Assets
+from python_genshin_artifact.skills import skill_index
 
 
 def main():
-    name = input("Enter character name: ").strip()
+    parser = argparse.ArgumentParser(description="List Mona skill keys for a character.")
+    parser.add_argument("character", nargs="?")
+    name = parser.parse_args().character or input("Enter character name: ").strip()
+    assets = Assets()
     character = assets.character.get(name)
-
     if character is None:
-        print(f"Character {name} not found")
-        print("Available characters:")
-        print(", ".join(assets.character.keys()))
-        return
+        parser.error(f"Unknown character: {name}")
 
-    locale = assets.locale.get("zh-cn")
-
-    print(f"Character name {locale[character.get('name_locale')]}")
-
-    skill1_name_index = character.get("skill1_name_index")
-    print(f"Skill A {locale[skill1_name_index]}")
-
-    for skill_map1 in character.get("skill_map1"):
-        index = skill_map1.get("index")
-        locale_index = skill_map1.get("locale_index")
-        print(f"index {index} {locale[locale_index]}")
-
-    skill2_name_index = character.get("skill2_name_index")
-    print(f"Skill E {locale[skill2_name_index]}")
-
-    for skill_map2 in character.get("skill_map2"):
-        index = skill_map2.get("index")
-        locale_index = skill_map2.get("locale_index")
-        print(f"index {index} {locale[locale_index]}")
-
-    skill3_name_index = character.get("skill3_name_index")
-    print(f"Skill Q {locale[skill3_name_index]}")
-
-    for skill_map3 in character.get("skill_map3"):
-        index = skill_map3.get("index")
-        locale_index = skill_map3.get("locale_index")
-        print(f"index {index} {locale[locale_index]}")
+    labels = assets.locale["zh-cn"]
+    for number, group in enumerate("AEQ", start=1):
+        for item in character[f"skill_map{number}"]:
+            key = f"{group}/{labels[item['locale_index']]}"
+            try:
+                value = str(skill_index(name, key))
+            except ValueError as exc:
+                value = str(exc)
+            print(f"{key}\t{value}")
 
 
 if __name__ == "__main__":

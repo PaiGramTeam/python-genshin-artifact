@@ -36,6 +36,10 @@ struct ArtifactMeta {
 
 #[pyfunction]
 pub fn gen_artifact_meta_as_json() -> PyResult<String> {
+    crate::applications::errors::guard("gen_artifact_meta_as_json", generate)
+}
+
+fn generate() -> PyResult<String> {
     let mut data = Vec::new();
     let index_map = get_index_mapping();
 

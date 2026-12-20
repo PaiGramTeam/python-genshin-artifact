@@ -20,6 +20,10 @@ struct WeaponMetaDataForJS {
 
 #[pyfunction]
 pub fn gen_weapon_meta_as_json() -> PyResult<String> {
+    crate::applications::errors::guard("gen_weapon_meta_as_json", generate)
+}
+
+fn generate() -> PyResult<String> {
     let mut data: Vec<WeaponMetaDataForJS> = Vec::new();
     let index_map = get_index_mapping();
 

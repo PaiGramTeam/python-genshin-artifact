@@ -89,7 +89,8 @@ impl TryInto<MomaEnemy> for PyEnemyInterface {
 
     fn try_into(self) -> Result<MomaEnemy, Self::Error> {
         Ok(MomaEnemy {
-            level: self.level as i32,
+            level: i32::try_from(self.level)
+                .map_err(|_| anyhow::anyhow!("enemy.level {} exceeds i32::MAX", self.level))?,
             electro_res: self.electro_res,
             pyro_res: self.pyro_res,
             hydro_res: self.hydro_res,

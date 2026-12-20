@@ -52,6 +52,13 @@ class TransformativeDamage:
     burgeon: float
     burning: float
     crystallize: float
+    moonelectro: float
+    mooncrystallize: float
+    direct_moonelectro: float
+    direct_mooncrystallize: float
+    direct_moonbloom: float
+    direct_stellarconduct: float
+    direct_stellarswirl: float
 
     def __new__(
         cls,
@@ -116,6 +123,15 @@ class DamageAnalysis:
     vaporize: Optional[DamageResult]
     spread: Optional[DamageResult]
     aggravate: Optional[DamageResult]
+    moonelectro: Optional[DamageResult]
+    mooncrystallize: Optional[DamageResult]
+    direct_moonelectro: Optional[DamageResult]
+    direct_mooncrystallize: Optional[DamageResult]
+    direct_moonbloom: Optional[DamageResult]
+    direct_stellarconduct: Optional[DamageResult]
+    direct_stellarswirl: Optional[DamageResult]
+    stellarswirl_anemo: Optional[DamageResult]
+    stellarswirl_cryo: Optional[DamageResult]
 
 @final
 class CharacterInterface:

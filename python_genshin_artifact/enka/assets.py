@@ -1,27 +1,25 @@
-import json
-import os
-from typing import Dict, Optional
+from __future__ import annotations
 
-PATH = os.path.dirname(os.path.abspath(__file__))
+import json
+from pathlib import Path
 
 
 class Assets:
-    _instance: "Assets" = None
-    character: Dict[str, dict] = {}
-
-    def __new__(cls):
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance.reload_assets()
-        return cls._instance
+    def __init__(self) -> None:
+        self.reload_assets()
 
     def reload_assets(self) -> None:
-        self.__load_assets_data()
+        data = json.loads((Path(__file__).parent / "assets/mappings.json").read_bytes())
+        self.character = data["characters"]
+        self.weapons = {int(key): name for key, name in data["weapons"].items()}
+        self.artifacts = {int(key): name for key, name in data["artifacts"].items()}
 
-    def __load_assets_data(self) -> None:
-        path = os.path.join(PATH, "assets", "characters.json")
-        with open(path, "r", encoding="utf-8") as file:
-            self.character = json.load(file)
-
-    def get_character(self, character_id: int) -> Optional[dict]:
+    def get_character(self, character_id: int, skill_depot_id: int | None = None) -> dict | None:
+        if skill_depot_id is not None:
+            form = self.character.get(f"{character_id}-{skill_depot_id}")
+            if form is not None:
+                return form
         return self.character.get(str(character_id))
+
+
+assets = Assets()

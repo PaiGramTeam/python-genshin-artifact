@@ -1,102 +1,43 @@
-# SkillInfo 类说明文档
+# 技能选择与迁移
 
-## 类定义
-
-SkillInfo 是一个主要用于存放所需要分析的技能的类。它具有以下属性：
-
-- `index`：技能索引。
-- `config`：技能配置。
-
-## index 技能索引
-
-可以运行 `genshin_genshin_artifact/tools/get_character_skill_index.py` 寻找角色索引。
-
-```
-K:\PycharmProjects\python_genshin_artifact\venv\Scripts\python.exe K:\PycharmProjects\python_genshin_artifact\tools\get_character_skill_index.py 
-Enter character name: HuTao
-Character name 胡桃
-Skill A 普通攻击·往生秘传枪法
-index 0 一段伤害
-index 1 二段伤害
-index 2 三段伤害
-index 3 四段伤害
-index 4 五段伤害-1
-index 5 五段伤害-2
-index 6 六段伤害
-index 7 重击伤害
-index 8 下坠期间伤害
-index 9 低空坠地冲击伤害
-index 10 高空坠地冲击伤害
-Skill E 蝶引来生
-index 11 血梅香伤害
-Skill Q 安神秘法
-index 12 技能伤害
-index 13 低血量时技能伤害
-
-Process finished with exit code 0
-```
-
-从输出可以看出，如果我们需要获得胡桃在低血量时开启大招的技能伤害，索引应该设置为 13。
+同一角色的技能下标会随引擎更新而变化。保存技能分组和原始条目名，例如 `Q/技能伤害`。A、E、Q 分别对应普通攻击、元素战技、元素爆发。名称取自引擎简中元数据，和面板展示文案分开保存。
 
 ```python
-index = 13
+from python_genshin_artifact import SkillInterface
+from python_genshin_artifact.skills import skill_index
+
+burst = SkillInterface(index=skill_index("Zhongli", "Q/技能伤害"))
+shield = SkillInterface(index=skill_index("钟离", "E/护盾吸收量"))
 ```
 
-**注意：莫娜计算器并不计算相关命座的技能等级加成，这需要前端作出相应的计算 ~~（人话：用户自己解决）~~**
+在开发仓库运行 `uv run --no-sync python tools/get_character_skill_index.py Zhongli` 可列出指定角色的键与当前下标。直接传给 `SkillInterface` 的整数始终按当前引擎解释。
 
-## config 技能配置
+## 迁移已有面板
 
-这个参数设定了一些角色当前的状态，比如说胡桃 E 技能是否开启，如果开启会基于生命值获得额外攻击力，打出更高的伤害。
+输入 JSON 顶层按角色简中名称或 Mona 枚举名分组，每个角色包含 `skills` 数组。对只含数字下标的规则，首次迁移必须指定这些下标来自哪个版本。
 
-在 `genshin_artifact/mona_core/src/character/skill_config.rs` 文件我们可以看见各个角色的技能参数
-
-```rust
-#[derive(Serialize, Deserialize, Debug)]
-pub enum CharacterSkillConfig {
-    Albedo { fatal_count: usize },
-    Aloy { coil_count: usize },
-    AratakiItto { after_q: bool },
-    Diluc { pyro: bool },
-    Eula { lightfall_stack: usize },
-    Ganyu { talent1_rate: f64 },
-    HuTao { after_e: bool },
-    KaedeharaKazuha { after_e_or_q: bool },
-    KamisatoAyaka { #[serde(default = "default_true")] after_dash: bool, #[serde(default = "default_false")] use_c6: bool },
-    KamisatoAyato { e_stack: usize, in_q: bool },
-    Keqing { after_e: bool },
-    Noelle { after_q: bool },
-    RaidenShogun { under_e: bool, resolve_stack: usize },
-    SangonomiyaKokomi { after_q: bool },
-    Xiao { after_q: bool, talent1_stack: f64, talent2_stack: f64 },
-    Xingqiu { c4: bool },
-    Xinyan { shield_rate: f64 },
-    Yanfei { after_q: bool },
-    Yoimiya { after_e: bool },
-    Dori { c6: bool },
-    Candace { crown: bool },
-    Cyno { under_judication: bool },
-    Nahida { q_bonus: bool, q_bonus_count: usize },
-    Wanderer { e_enabled: bool, e_hydro: bool, sdpoints: f64 },
-    Faruzan { talent2_ratio: f64 },
-    Alhaitham { under_e: bool },
-    Dehya { c2_rate: f64, c6_stack: f64 },
-    Kaveh { after_q: bool },
-    Freminet { talent2_rate: f64 },
-    Lyney { prop_stack: f64, under_pyro: bool, pyro_count: usize, },
-    Neuvillette { talent1_stack: usize },
-    Wriothesley { under_chilling_penalty: bool },
-    NoConfig,
-}
+```sh
+uv run --no-sync python -m python_genshin_artifact.skills rules.json --source 1.0.15 -o migrated.json
+uv run --no-sync python -m python_genshin_artifact.skills migrated.json --check
 ```
 
-以胡桃为例，如果要设置当前 E 技能状态生效，我们传入的参数是
+例如 1.0.15 中钟离的天星是第 13 号条目。迁移器在旧快照中查到 `Q/技能伤害`，再用当前引擎解析该键，生成 `skill_key` 和新的 `index`。原有的展示名称、反应与其他参数会保留。只指定 `transformative_damage_key` 的剧变反应不需要技能下标迁移。
+
+可以在加载规则时调用同一个接口，返回值是新字典。
 
 ```python
-params = {"after_e": True}
+from python_genshin_artifact.skills import migrate_rules
+
+rules = {"钟离": {"skills": [{"name": "天星", "index": 13, "damage_key": "normal"}]}}
+migrated = migrate_rules(rules, source="1.0.15")
+refreshed = migrate_rules(migrated)
 ```
 
-如不进行任何设置，保持该参数不会被任何代码修改，或者设置为 `NoConfig`
+迁移会补齐已有角色、技能和武器配置缺少的默认字段。迪卢克普攻融化、蒸发场景在缺少技能配置时会启用火附魔。显式给出的参数优先。命座、敌人、队伍与层数假设仍需按实际业务核对。
 
-```python
-config = "NoConfig"
-```
+## 后续升级
+
+- 已保存 `skill_key` 的规则直接再次迁移，无需指定旧版本。用 `--check` 检查规则是否仍需更新。
+- 如果手上只有当前引擎的数字下标，升级前用 `--source current` 写入语义键，或用 `--snapshot previous.json` 导出旧引擎目录。升级后可用 `--source previous.json` 迁移。Python API 接收 `pathlib.Path` 类型的快照路径。
+- 当条目改名、缺失或同一旧下标有多个解释时，迁移失败并指出角色与条目。根据当前技能列表确认后，为该行填写明确的 `skill_key` 再运行。迁移不会按相似名称或下标位置猜测。
+- 月感电等机制需要使用对应结果字段。例如菲林斯的 `Q/最终段月感电伤害` 应读取 `direct_moonelectro`。技能键只确定攻击段，不替用户选择反应。

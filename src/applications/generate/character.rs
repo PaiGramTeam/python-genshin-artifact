@@ -1,3 +1,4 @@
+use anyhow::Context;
 use mona::character::traits::CharacterSkillMap;
 use mona::character::{CharacterName, CharacterStaticData};
 use mona_generate::gen_meta::gen_locale::get_index_mapping;
@@ -33,6 +34,10 @@ struct SkillMapItem {
 
 #[pyfunction]
 pub fn gen_character_meta_as_json() -> PyResult<String> {
+    crate::applications::errors::guard("gen_character_meta_as_json", generate)
+}
+
+fn generate() -> PyResult<String> {
     let mut data: Vec<CharacterMeta> = Vec::new();
     let index_mapping = get_index_mapping();
 
@@ -109,6 +114,7 @@ pub fn gen_character_meta_as_json() -> PyResult<String> {
         })
     }
 
-    let result_str = serde_json::to_string(&data).unwrap();
+    let result_str =
+        serde_json::to_string(&data).context("Failed to serialize character metadata")?;
     Ok(result_str)
 }

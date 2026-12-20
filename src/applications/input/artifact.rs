@@ -67,13 +67,8 @@ impl PyArtifact {
         dict.set_item("slot", self.slot.bind(py))?;
         dict.set_item("level", self.level)?;
         dict.set_item("star", self.star)?;
-        let sub_stats_pylist = PyList::new(
-            py,
-            self.sub_stats.iter().map(|(s, v)| {
-                let stat_str = s.bind(py).to_str().unwrap();
-                (stat_str, *v)
-            }),
-        )?;
+        let sub_stats_pylist =
+            PyList::new(py, self.sub_stats.iter().map(|(s, v)| (s.bind(py), *v)))?;
         dict.set_item("sub_stats", sub_stats_pylist)?;
         let main_stat_tuple = (self.main_stat.0.bind(py), self.main_stat.1);
         dict.set_item("main_stat", main_stat_tuple)?;
@@ -152,32 +147,6 @@ impl TryInto<MonaArtifact> for PyArtifact {
             sub_stats,
             main_stat: (main_stat_name, self.main_stat.1),
             id: self.id,
-        })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use anyhow::Context;
-
-    #[test]
-    fn test_artifact_set_name() -> PyResult<()> {
-        pyo3::prepare_freethreaded_python();
-        Python::attach(|py| {
-            let module = PyModule::import(py, "python_genshin_artifact.enka.artifacts")?;
-            let artifacts_name_map = module.getattr("artifacts_name_map")?;
-            let artifacts_name_map = artifacts_name_map.downcast::<PyDict>()?;
-            for (_, value) in artifacts_name_map.iter() {
-                let artifacts_name_str = value.extract::<String>()?;
-                let res: Result<ArtifactSetName, anyhow::Error> = depythonize(&value).context(
-                    format!("Artifact name '{}' does not exist", artifacts_name_str),
-                );
-                if res.is_err() {
-                    println!("{:?}", res.err().map(|e| e.to_string()));
-                }
-            }
-            Ok(())
         })
     }
 }

@@ -68,6 +68,24 @@ pub struct PyDamageAnalysis {
     pub spread: Option<PyDamageResult>,
     #[pyo3(get, set)]
     pub aggravate: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub moonelectro: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub mooncrystallize: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub direct_moonelectro: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub direct_mooncrystallize: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub direct_moonbloom: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub direct_stellarconduct: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub direct_stellarswirl: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub stellarswirl_anemo: Option<PyDamageResult>,
+    #[pyo3(get, set)]
+    pub stellarswirl_cryo: Option<PyDamageResult>,
 }
 
 #[pymethods]
@@ -118,30 +136,22 @@ impl PyDamageAnalysis {
         dict.set_item("is_shield", self.is_shield)?;
 
         dict.set_item("normal", self.normal.__dict__(py)?)?;
-        if let Some(melt) = self.melt.as_ref().map(|e| e.__dict__(py)).transpose()? {
-            dict.set_item("melt", melt)?;
-        } else {
-            dict.set_item("melt", py.None())?;
-        }
-        if let Some(vaporize) = self.vaporize.as_ref().map(|e| e.__dict__(py)).transpose()? {
-            dict.set_item("vaporize", vaporize)?;
-        } else {
-            dict.set_item("vaporize", py.None())?;
-        }
-        if let Some(spread) = self.spread.as_ref().map(|e| e.__dict__(py)).transpose()? {
-            dict.set_item("spread", spread)?;
-        } else {
-            dict.set_item("spread", py.None())?;
-        }
-        if let Some(aggravate) = self
-            .aggravate
-            .as_ref()
-            .map(|e| e.__dict__(py))
-            .transpose()?
-        {
-            dict.set_item("aggravate", aggravate)?;
-        } else {
-            dict.set_item("aggravate", py.None())?;
+        for (key, value) in [
+            ("melt", &self.melt),
+            ("vaporize", &self.vaporize),
+            ("spread", &self.spread),
+            ("aggravate", &self.aggravate),
+            ("moonelectro", &self.moonelectro),
+            ("mooncrystallize", &self.mooncrystallize),
+            ("direct_moonelectro", &self.direct_moonelectro),
+            ("direct_mooncrystallize", &self.direct_mooncrystallize),
+            ("direct_moonbloom", &self.direct_moonbloom),
+            ("direct_stellarconduct", &self.direct_stellarconduct),
+            ("direct_stellarswirl", &self.direct_stellarswirl),
+            ("stellarswirl_anemo", &self.stellarswirl_anemo),
+            ("stellarswirl_cryo", &self.stellarswirl_cryo),
+        ] {
+            dict.set_item(key, value.as_ref().map(|d| d.__dict__(py)).transpose()?)?;
         }
 
         Ok(dict)
@@ -151,11 +161,6 @@ impl PyDamageAnalysis {
 impl From<MonaDamageAnalysis> for PyDamageAnalysis {
     fn from(damage_analysis: MonaDamageAnalysis) -> Self {
         let element = damage_analysis.element.to_string();
-        let normal = PyDamageResult::from(damage_analysis.normal);
-        let melt = damage_analysis.melt.map(PyDamageResult::from);
-        let vaporize = damage_analysis.vaporize.map(PyDamageResult::from);
-        let spread = damage_analysis.spread.map(PyDamageResult::from);
-        let aggravate = damage_analysis.aggravate.map(PyDamageResult::from);
         Self {
             atk: damage_analysis.atk,
             atk_ratio: damage_analysis.atk_ratio,
@@ -181,11 +186,26 @@ impl From<MonaDamageAnalysis> for PyDamageAnalysis {
             element,
             is_heal: damage_analysis.is_heal,
             is_shield: damage_analysis.is_shield,
-            normal,
-            melt,
-            vaporize,
-            spread,
-            aggravate,
+            normal: damage_analysis.normal.into(),
+            melt: damage_analysis.melt.map(PyDamageResult::from),
+            vaporize: damage_analysis.vaporize.map(PyDamageResult::from),
+            spread: damage_analysis.spread.map(PyDamageResult::from),
+            aggravate: damage_analysis.aggravate.map(PyDamageResult::from),
+            moonelectro: damage_analysis.moonelectro.map(PyDamageResult::from),
+            mooncrystallize: damage_analysis.mooncrystallize.map(PyDamageResult::from),
+            direct_moonelectro: damage_analysis.direct_moonelectro.map(PyDamageResult::from),
+            direct_mooncrystallize: damage_analysis
+                .direct_mooncrystallize
+                .map(PyDamageResult::from),
+            direct_moonbloom: damage_analysis.direct_moonbloom.map(PyDamageResult::from),
+            direct_stellarconduct: damage_analysis
+                .direct_stellarconduct
+                .map(PyDamageResult::from),
+            direct_stellarswirl: damage_analysis
+                .direct_stellarswirl
+                .map(PyDamageResult::from),
+            stellarswirl_anemo: damage_analysis.stellarswirl_anemo.map(PyDamageResult::from),
+            stellarswirl_cryo: damage_analysis.stellarswirl_cryo.map(PyDamageResult::from),
         }
     }
 }

@@ -31,6 +31,20 @@ pub struct PyTransformativeDamage {
     burning: f64,
     #[pyo3(get, set)]
     crystallize: f64,
+    #[pyo3(get, set)]
+    moonelectro: f64,
+    #[pyo3(get, set)]
+    mooncrystallize: f64,
+    #[pyo3(get, set)]
+    direct_moonelectro: f64,
+    #[pyo3(get, set)]
+    direct_mooncrystallize: f64,
+    #[pyo3(get, set)]
+    direct_moonbloom: f64,
+    #[pyo3(get, set)]
+    direct_stellarconduct: f64,
+    #[pyo3(get, set)]
+    direct_stellarswirl: f64,
 }
 
 #[pymethods]
@@ -65,6 +79,13 @@ impl PyTransformativeDamage {
             burgeon,
             burning,
             crystallize,
+            moonelectro: 0.0,
+            mooncrystallize: 0.0,
+            direct_moonelectro: 0.0,
+            direct_mooncrystallize: 0.0,
+            direct_moonbloom: 0.0,
+            direct_stellarconduct: 0.0,
+            direct_stellarswirl: 0.0,
         })
     }
 
@@ -84,6 +105,13 @@ impl PyTransformativeDamage {
         dict.set_item("burgeon", self.burgeon)?;
         dict.set_item("burning", self.burning)?;
         dict.set_item("crystallize", self.crystallize)?;
+        dict.set_item("moonelectro", self.moonelectro)?;
+        dict.set_item("mooncrystallize", self.mooncrystallize)?;
+        dict.set_item("direct_moonelectro", self.direct_moonelectro)?;
+        dict.set_item("direct_mooncrystallize", self.direct_mooncrystallize)?;
+        dict.set_item("direct_moonbloom", self.direct_moonbloom)?;
+        dict.set_item("direct_stellarconduct", self.direct_stellarconduct)?;
+        dict.set_item("direct_stellarswirl", self.direct_stellarswirl)?;
         Ok(dict)
     }
 }
@@ -104,6 +132,13 @@ impl From<MonaTransformativeDamage> for PyTransformativeDamage {
             burgeon: damage.burgeon,
             burning: damage.burning,
             crystallize: damage.crystallize,
+            moonelectro: damage.moonelectro,
+            mooncrystallize: damage.mooncrystallize,
+            direct_moonelectro: damage.direct_moonelectro,
+            direct_mooncrystallize: damage.direct_mooncrystallize,
+            direct_moonbloom: damage.direct_moonbloom,
+            direct_stellarconduct: damage.direct_stellarconduct,
+            direct_stellarswirl: damage.direct_stellarswirl,
         }
     }
 }

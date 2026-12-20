@@ -1,4 +1,5 @@
-#!/bin/bash
-
-wget -O characters.json https://raw.githubusercontent.com/EnkaNetwork/API-docs/refs/heads/master/store/characters.json
-mv -f characters.json python_genshin_artifact/enka/assets/characters.json
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+uv run --no-sync maturin develop
+uv run --no-sync python -I tools/generate_mappings.py "$@"

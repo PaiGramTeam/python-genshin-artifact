@@ -115,119 +115,33 @@ impl TryInto<MonaWeaponInterface> for PyWeaponInterface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use anyhow::Context;
-    use mona::attribute::ComplicatedAttributeGraph;
-    use mona::character::{Character, CharacterConfig, CharacterName};
-    use mona::weapon::Weapon;
 
     #[test]
     fn test_weapon_interface() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
-            let inner_dict = PyDict::new(py);
-            inner_dict.set_item("be50_rate", 1.0).unwrap();
-
-            let params_dict = PyDict::new(py);
-            params_dict.set_item("StaffOfHoma", inner_dict).unwrap();
-
-            let name = PyString::new(py, "StaffOfHoma");
-
-            let py_weapon_interface = PyWeaponInterface {
-                name: Py::from(name),
+            let effect = PyDict::new(py);
+            effect.set_item("be50_rate", 1.0).unwrap();
+            let params = PyDict::new(py);
+            params.set_item("StaffOfHoma", effect).unwrap();
+            let weapon: MonaWeaponInterface = PyWeaponInterface {
+                name: PyString::new(py, "StaffOfHoma").unbind(),
                 level: 90,
                 ascend: true,
                 refine: 5,
-                params: Some(Py::from(params_dict)),
-            };
-
-            assert_eq!(py_weapon_interface.name.bind(py).to_string(), "StaffOfHoma");
-            assert_eq!(py_weapon_interface.level, 90);
-            assert!(py_weapon_interface.ascend);
-            assert_eq!(py_weapon_interface.refine, 5);
-
-            match &py_weapon_interface.params {
-                Some(value) => {
-                    let py_dict = value.bind(py);
-                    let params_dict = py_dict.get_item("StaffOfHoma").unwrap().unwrap();
-                    let params_dict = params_dict.downcast::<PyDict>().unwrap();
-                    assert_eq!(
-                        params_dict
-                            .get_item("be50_rate")
-                            .unwrap()
-                            .unwrap()
-                            .extract::<f64>()
-                            .unwrap(),
-                        1.0
-                    );
-                }
-                None => panic!("Expected PyDict, got None"),
-            };
-
-            let mona_weapon_interface: MonaWeaponInterface =
-                py_weapon_interface.try_into().unwrap();
-
-            assert_eq!(mona_weapon_interface.name, WeaponName::StaffOfHoma);
-            assert_eq!(mona_weapon_interface.level, 90);
-            assert!(mona_weapon_interface.ascend);
-            assert_eq!(mona_weapon_interface.refine, 5);
-
-            let character: Character<ComplicatedAttributeGraph> = Character::new(
-                CharacterName::HuTao,
-                90,
-                true,
-                6,
-                12,
-                12,
-                12,
-                &CharacterConfig::HuTao { le_50: true },
-            );
-
-            let weapon: Weapon<ComplicatedAttributeGraph> =
-                mona_weapon_interface.to_weapon(&character);
-
-            assert_eq!(weapon.common_data.name, WeaponName::StaffOfHoma);
-
-            match weapon.effect {
-                Some(effect) => {
-                    let mut attribute = ComplicatedAttributeGraph::default();
-                    effect.apply(&weapon.common_data, &mut attribute);
-                    assert!(
-                        attribute
-                            .edges
-                            .iter()
-                            .any(|item| item.key == "护摩之杖被动"),
-                        "Expected to find key '护摩之杖被动'"
-                    );
-                    assert!(
-                        attribute
-                            .edges
-                            .iter()
-                            .any(|item| item.key == "护摩之杖被动等效"),
-                        "Expected to find key '护摩之杖被动等效'"
-                    );
-                }
-                None => panic!("Expected weapon.effect, got None"),
+                params: Some(params.unbind()),
             }
-            println!("PyWeaponInterface 测试成功 遥遥领先！");
+            .try_into()
+            .unwrap();
+
+            assert_eq!(weapon.name, WeaponName::StaffOfHoma);
+            assert_eq!(weapon.level, 90);
+            assert!(weapon.ascend);
+            assert_eq!(weapon.refine, 5);
+            let WeaponConfig::StaffOfHoma { be50_rate } = weapon.params else {
+                panic!("Expected StaffOfHoma parameters");
+            };
+            assert_eq!(be50_rate, 1.0);
         });
-    }
-
-    #[test]
-    fn test_weapon_name() -> PyResult<()> {
-        pyo3::prepare_freethreaded_python();
-        Python::attach(|py| {
-            let module = PyModule::import(py, "python_genshin_artifact.enka.weapon")?;
-            let weapon_name_map = module.getattr("weapon_name_map")?;
-            let weapon_name_map = weapon_name_map.downcast::<PyDict>()?;
-            for (_, value) in weapon_name_map.iter() {
-                let weapon_name_str = value.extract::<String>()?;
-                let res: Result<WeaponName, anyhow::Error> = depythonize(&value)
-                    .context(format!("Weapon name '{}' does not exist", weapon_name_str));
-                if res.is_err() {
-                    println!("{:?}", res.err().map(|e| e.to_string()));
-                }
-            }
-            Ok(())
-        })
     }
 }

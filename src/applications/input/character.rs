@@ -130,97 +130,37 @@ mod tests {
 
     #[test]
     fn test_character_interface() {
-        pyo3::prepare_freethreaded_python();
+        Python::initialize();
         Python::attach(|py| {
-            let inner_dict = PyDict::new(py);
-            inner_dict.set_item("le_50", "true").unwrap();
-
-            let outer_dict = PyDict::new(py);
-            outer_dict.set_item("HuTao", inner_dict).unwrap();
-
-            let py_character_interface = PyCharacterInterface {
+            let effect = PyDict::new(py);
+            effect.set_item("le_50", true).unwrap();
+            let params = PyDict::new(py);
+            params.set_item("HuTao", effect).unwrap();
+            let input: MonaCharacterInterface = PyCharacterInterface {
                 name: "HuTao".to_string(),
                 level: 90,
-                ascend: true,
+                ascend: false,
                 constellation: 6,
-                skill1: 12,
+                skill1: 9,
                 skill2: 12,
                 skill3: 12,
-                params: Some(Py::from(outer_dict)),
-            };
-
-            assert_eq!(py_character_interface.name, "HuTao");
-            assert_eq!(py_character_interface.level, 90);
-            assert!(py_character_interface.ascend);
-            assert_eq!(py_character_interface.constellation, 6);
-            assert_eq!(py_character_interface.skill1, 12);
-            assert_eq!(py_character_interface.skill2, 12);
-            assert_eq!(py_character_interface.skill3, 12);
-
-            match &py_character_interface.params {
-                Some(value) => {
-                    let py_dict = value.bind(py);
-                    let hutao_dict = py_dict.get_item("HuTao").unwrap().unwrap();
-                    let hutao_dict = hutao_dict.downcast::<PyDict>().unwrap();
-                    assert_eq!(
-                        hutao_dict
-                            .get_item("le_50")
-                            .unwrap()
-                            .unwrap()
-                            .extract::<&str>()
-                            .unwrap(),
-                        "true"
-                    );
-                }
-                None => panic!("Expected PyDict, got None"),
-            };
-
-            let mona_character_interface: MonaCharacterInterface =
-                py_character_interface.try_into().unwrap();
-
-            assert_eq!(mona_character_interface.name, CharacterName::HuTao);
-            assert_eq!(mona_character_interface.level, 90);
-            assert!(mona_character_interface.ascend);
-            assert_eq!(mona_character_interface.constellation, 6);
-            assert_eq!(mona_character_interface.skill1, 12);
-            assert_eq!(mona_character_interface.skill2, 12);
-            assert_eq!(mona_character_interface.skill3, 12);
-
-            let character: Character<ComplicatedAttributeGraph> =
-                mona_character_interface.to_character();
-            assert_eq!(character.common_data.name, CharacterName::HuTao);
-
-            match character.character_effect {
-                Some(effect) => {
-                    let mut attribute = ComplicatedAttributeGraph::default();
-                    effect.change_attribute(&mut attribute);
-                    let value = attribute.get_value(AttributeName::BonusPyro);
-                    assert_eq!(value, 0.33);
-                }
-                None => panic!("Expected character.character_effect, got None"),
+                params: Some(params.unbind()),
             }
-            println!("PyCharacterInterface 测试成功 遥遥领先！");
+            .try_into()
+            .unwrap();
+
+            assert_eq!(input.name, CharacterName::HuTao);
+            assert_eq!(input.level, 90);
+            assert!(!input.ascend);
+            assert_eq!(input.constellation, 6);
+            assert_eq!((input.skill1, input.skill2, input.skill3), (9, 12, 12));
+            let character: Character<ComplicatedAttributeGraph> = input.to_character();
+            let mut attribute = ComplicatedAttributeGraph::default();
+            character
+                .character_effect
+                .unwrap()
+                .change_attribute(&mut attribute);
+            assert_eq!(attribute.get_value(AttributeName::BonusPyro), 0.33);
         });
-    }
-
-    #[test]
-    fn test_character_name() -> PyResult<()> {
-        pyo3::prepare_freethreaded_python();
-        Python::attach(|py| {
-            let module = PyModule::import(py, "python_genshin_artifact.enka.characters")?;
-            let characters_map = module.getattr("characters_map")?;
-            let characters_map = characters_map.downcast::<PyDict>()?;
-            for (_, value) in characters_map.iter() {
-                let character_name_str = value.extract::<String>()?;
-                let res = CharacterName::from_str(&character_name_str).context(format!(
-                    "Character name '{}' does not exist",
-                    character_name_str
-                ));
-                if res.is_err() {
-                    println!("{:?}", res.err().map(|e| e.to_string()));
-                }
-            }
-            Ok(())
-        })
     }
 }

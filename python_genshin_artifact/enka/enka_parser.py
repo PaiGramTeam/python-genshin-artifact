@@ -1,82 +1,85 @@
+from __future__ import annotations
+
 import re
-from typing import List, Optional, Tuple
 
 from python_genshin_artifact import Artifact, CharacterInterface, WeaponInterface
 from python_genshin_artifact.enka.artifacts import artifacts_name_map, equip_type_map
-from python_genshin_artifact.enka.assets import Assets
-from python_genshin_artifact.enka.characters import characters_map
+from python_genshin_artifact.enka.assets import assets
 from python_genshin_artifact.enka.fight import fight_map, to_float
 from python_genshin_artifact.enka.weapon import weapon_name_map
 from python_genshin_artifact.error import EnkaParseException
-
-assets = Assets()
 
 
 def is_ascend(level: int, promote_level: int) -> bool:
     if level < 20:
         return False
-    if 20 <= level < 40:
+    if level < 40:
         return promote_level >= 1
-    expected_promote_level = level // 10 - 2
-    return promote_level >= expected_promote_level
+    return promote_level >= level // 10 - 2
 
 
-def enka_parser(data: dict, avatar_id: int) -> Tuple[CharacterInterface, WeaponInterface, List[Artifact]]:
-    character_info = assets.get_character(avatar_id)
-    if character_info is None:
-        raise EnkaParseException(f"avatarId={avatar_id} is not found in assets")
-    _avatar_info_list = data["avatarInfoList"]
-    _avatar_info: dict = {}
-    for _value in _avatar_info_list:
-        if _value["avatarId"] == avatar_id:
-            _avatar_info = _value
-            break
-    else:
-        raise EnkaParseException(f"avatarId={avatar_id} is not found")
-    _prop_map = _avatar_info.get("propMap", {})
-    level = int(_prop_map["4001"].get("ival", 0)) if "4001" in _prop_map else 0
-    talent_id_list = _avatar_info.get("talentIdList", [])  # 命之座 ID 列 如果未解锁任何命之座则此数据不存在
-    _skill_level_map: "dict" = _avatar_info["skillLevelMap"]
-    skill_info = {"skill1": 1, "skill2": 1, "skill3": 1}
-    for _index, _value in enumerate(character_info["ProudMap"]):
-        _level = _skill_level_map.get(str(_value))
-        _key_name = "skill" + str(_index + 1)
-        skill_info[_key_name] = _level - 1  # mona 的角色等级是从 0 开始并非 1 估计是使用了List导致的
-    for _index, _value in enumerate(character_info["Consts"]):
-        if "UI_Talent_U_" in _value and len(talent_id_list) > _index:
-            if _value.endswith("01"):
-                skill_info["skill2"] += 3
-            if _value.endswith("02"):
-                skill_info["skill3"] += 3
-    character_name = characters_map.get(avatar_id)
+def _talents(info: dict, avatar: dict) -> list[int]:
+    levels = avatar["skillLevelMap"]
+    bonuses = avatar.get("proudSkillExtraLevelMap")
+    values = []
+    for skill in info["SkillOrder"]:
+        key = str(skill)
+        if key not in levels:
+            raise EnkaParseException(f"Missing skill {skill} for {info['name']}")
+        group = str(info["ProudMap"][key])
+        values.append(levels[key] - 1 + (bonuses or {}).get(group, 0))
+
+    # Older Enka payloads omit the explicit skill bonuses.
+    if bonuses is None:
+        for icon in info["Consts"][: len(avatar.get("talentIdList", []))]:
+            if icon.startswith("UI_Talent_U_") and icon.endswith(("01", "02")):
+                values[int(icon[-1])] += 3
+    if not all(0 <= value < 15 for value in values):
+        raise EnkaParseException(f"Invalid talent levels for {info['name']}")
+    return values
+
+
+def enka_parser(data: dict, avatar_id: int) -> tuple[CharacterInterface, WeaponInterface, list[Artifact]]:
+    avatar = next((row for row in data["avatarInfoList"] if row["avatarId"] == avatar_id), None)
+    if avatar is None:
+        raise EnkaParseException(f"Missing avatarId={avatar_id}")
+    depot = avatar.get("skillDepotId")
+    info = assets.get_character(avatar_id, depot)
+    if info is None:
+        raise EnkaParseException(f"Unknown avatarId={avatar_id}, skillDepotId={depot}")
+    props = avatar.get("propMap", {})
+    level = int(props.get("4001", {}).get("ival", 0))
+    promote = int(props.get("1002", {}).get("ival", 0))
+    skill1, skill2, skill3 = _talents(info, avatar)
     character = CharacterInterface(
-        name=character_name,
+        name=info["name"],
         level=level,
-        constellation=len(talent_id_list),
-        ascend=False,
-        skill1=skill_info["skill1"],
-        skill2=skill_info["skill2"],
-        skill3=skill_info["skill3"],
+        constellation=len(avatar.get("talentIdList", [])),
+        ascend=is_ascend(level, promote),
+        skill1=skill1,
+        skill2=skill2,
+        skill3=skill3,
     )
-    _equip_list = _avatar_info["equipList"]
-    weapon, artifacts = de_equip_list(_equip_list)
-
+    weapon, artifacts = de_equip_list(avatar["equipList"])
+    if weapon is None:
+        raise EnkaParseException(f"Missing weapon for avatarId={avatar_id}")
     return character, weapon, artifacts
 
 
-def de_equip_list(equip_list: list[dict]) -> Tuple[WeaponInterface, List[Artifact]]:
-    weapon: Optional[WeaponInterface] = None
-    artifacts: List[Artifact] = []
+def de_equip_list(equip_list: list[dict]) -> tuple[WeaponInterface | None, list[Artifact]]:
+    weapon: WeaponInterface | None = None
+    artifacts: list[Artifact] = []
     for _equip in equip_list:
         _weapon = _equip.get("weapon")
         _reliquary = _equip.get("reliquary")
         if _reliquary:
-            sub_stats: List[Tuple[str, float]] = []
+            sub_stats: list[tuple[str, float]] = []
             _flat = _equip["flat"]
-            try:
-                artifact_id = int(re.findall(r"\d+", _flat["icon"])[0])
-            except IndexError as exc:
-                raise EnkaParseException(f"artifact_id is not found in {_flat['icon']}") from exc
+            icon = _flat.get("icon", "")
+            match = re.fullmatch(r"UI_RelicIcon_(\d+)_[1-5]", icon)
+            if not match:
+                raise EnkaParseException(f"Invalid artifact icon: {icon}")
+            artifact_id = int(match[1])
             set_name = artifacts_name_map.get(artifact_id)
             if set_name is None:
                 raise EnkaParseException(f"artifact_id={artifact_id} is not found in assets")
@@ -113,10 +116,8 @@ def de_equip_list(equip_list: list[dict]) -> Tuple[WeaponInterface, List[Artifac
             if weapon_name is None:
                 raise EnkaParseException(f"weapon_id={weapon_id} is not found in assets")
             _level = _weapon["level"]
-            affix_map = _weapon.get("affixMap")
-            refinement_level = 0
-            if affix_map is not None:
-                refinement_level = next(iter(affix_map.values())) + 1
+            affixes = _weapon.get("affixMap") or {}
+            refinement_level = next(iter(affixes.values()), 0) + 1
             _promote_level = _weapon.get("promoteLevel")
             ascend = False
             if _promote_level is not None:
